@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Конституция PRO</title>
+
+<link rel="manifest" href="manifest.json">
+
+<style>
+:root{
+  --bg:#0f172a;
+  --card:#1e293b;
+  --text:#fff;
+  --btn:#2563eb;
+}
+
+.light{
+  --bg:#f2f2f2;
+  --card:#fff;
+  --text:#000;
+  --btn:#2563eb;
+}
+
+body{
+  margin:0;
+  font-family:Segoe UI;
+  background:var(--bg);
+  color:var(--text);
+  transition:.3s;
+  padding:15px;
+}
+
+header{
+  text-align:center;
+  margin-bottom:10px;
+}
+
+.top{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  justify-content:center;
+  margin-bottom:15px;
+}
+
+input{
+  padding:10px;
+  width:250px;
+  border-radius:10px;
+  border:none;
+}
+
+button{
+  padding:10px;
+  border:none;
+  border-radius:10px;
+  background:var(--btn);
+  color:white;
+  cursor:pointer;
+}
+
+.container{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:12px;
+}
+
+.card{
+  background:var(--card);
+  border-radius:15px;
+  padding:10px;
+}
+
+.title{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.desc{
+  display:none;
+  margin-top:10px;
+  line-height:1.5;
+}
+
+.desc.active{
+  display:block;
+}
+
+.small{
+  font-size:12px;
+  opacity:.7;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>📖 Конституция PRO</h2>
+<div class="small">PWA + поиск + голос + избранное</div>
+</header>
+
+<div class="top">
+<input id="search" placeholder="Поиск...">
+<button onclick="toggleTheme()">🌙</button>
+<button onclick="showFav()">⭐</button>
+<button onclick="showAll()">📚</button>
+</div>
+
+<div class="container" id="container"></div>
+
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
+// ===== ДАННЫЕ =====
+let sites = [];
+
+for(let i=1;i<=150;i++){
+  sites.push({
+    id:i,
+    title:"Статья " + i,
+    text:"Полный текст статьи " + i + " Конституции Кыргызской Республики..."
+  });
+}
+
+// ===== ИЗБРАННОЕ =====
+let favs = JSON.parse(localStorage.getItem("fav")||"[]");
+
+function save(){
+  localStorage.setItem("fav",JSON.stringify(favs));
+}
+
+// ===== РЕНДЕР =====
+function render(list){
+  const c = document.getElementById("container");
+  c.innerHTML="";
+
+  list.forEach(s=>{
+    let star = favs.includes(s.id) ? "⭐" : "☆";
+
+    c.innerHTML += `
+    <div class="card">
+      <div class="title">
+        <b>${s.title}</b>
+        <span onclick="fav(${s.id})">${star}</span>
+      </div>
+
+      <button onclick="openText(${s.id})">Открыть</button>
+      <button onclick="speak(${s.id})">🔊</button>
+      <button onclick="copyText(${s.id})">📋</button>
+
+      <div class="desc" id="t${s.id}">
+        ${s.text}
+      </div>
+    </div>`;
+  });
+}
+
+render(sites);
+
+// ===== ОТКРЫТЬ =====
+function openText(id){
+  document.getElementById("t"+id).classList.toggle("active");
+}
+
+// ===== ПОИСК =====
+document.getElementById("search").addEventListener("input",e=>{
+  let v = e.target.value.toLowerCase();
+
+  render(sites.filter(s=>
+    s.title.toLowerCase().includes(v) ||
+    s.text.toLowerCase().includes(v)
+  ));
+});
+
+// ===== ИЗБРАННОЕ =====
+function fav(id){
+  if(favs.includes(id)){
+    favs = favs.filter(f=>f!==id);
+  } else {
+    favs.push(id);
+  }
+  save();
+  render(sites);
+}
+
+function showFav(){
+  render(sites.filter(s=>favs.includes(s.id)));
+}
+
+function showAll(){
+  render(sites);
+}
+
+// ===== ТЕМА =====
+function toggleTheme(){
+  document.body.classList.toggle("light");
+}
+
+// ===== ГОЛОС =====
+function speak(id){
+  let text = sites.find(s=>s.id===id).text;
+  let u = new SpeechSynthesisUtterance(text);
+  u.lang = "ru-RU";
+  speechSynthesis.speak(u);
+}
+
+// ===== КОПИРОВАТЬ =====
+function copyText(id){
+  let text = sites.find(s=>s.id===id).text;
+  navigator.clipboard.writeText(text);
+  alert("Скопировано!");
+}
+
+</script>
+
+</body>
+</html>
